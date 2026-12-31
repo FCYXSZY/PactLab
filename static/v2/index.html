@@ -1,0 +1,86 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PactLab · 合契智能体交易中枢</title><link href="mark.svg" rel="icon"><link rel="stylesheet" href="style.css">
+<script src="/static/vue.js"></script><script src="/static/icons.js"></script><script>window.baseIcons=window.icons</script><script src="/static/scenes/icons.js"></script><script src="/static/scenes/catalog.js"></script><script src="mode.js"></script><script src="market.js"></script><script src="orbit.js"></script></head>
+<body><div id="app" v-cloak @keyup.esc="close">
+<header><div class="wrap bar"><button class="brand" @click="go(0)"><img src="mark.svg" alt="">PactLab <small>V2</small></button><nav><button v-for="(a,i) in tabs" :class="{on:page===i}" @click="go(i)"><ic :n="a[1]"></ic>{{a[0]}}</button></nav>
+<div class="tools"><button class="balance" @click="go(3)"><ic n="Wallet"></ic>{{money(state.totals.available)}} <small>积分</small></button><button class="avatar" title="演示设置" aria-label="演示设置" @click="modal='settings'"><ic n="SlidersHorizontal"></ic></button></div></div></header>
+<div class="wrap">
+<div class="notice" v-if="error" role="alert">{{error}}<button @click="error=''"><ic n="X"></ic></button></div>
+<main v-show="page===0">
+<div class="hero" v-show="!job">
+<section class="intro"><div class="kicker"><ic n="Sparkles" :size="17"></ic>小契 · 个人智能体</div>
+<h1>今天，想<span>委托什么？</span></h1>
+<p>说出目标和预算，智能体为你比价、协商并监督履约。</p>
+<div class="composer"><textarea v-model="text" maxlength="500" rows="3" aria-label="委托需求" @keydown.ctrl.enter="parse" placeholder="例如，帮我订京都三日游，预算 2800 积分，要求直飞、近车站，酒店无房就自动改订。"></textarea>
+<div class="line"><button class="sub" @click="modal='settings'"><ic n="BrainCircuit"></ic>{{llm?'模型解析':'规则解析'}} <ic n="ChevronDown" :size="15"></ic></button><button class="primary" :disabled="busy" @click="parse"><ic n="Sparkles"></ic>{{busy?'正在规划…':'生成方案'}}</button></div></div>
+<div class="muted mini"><ic n="ShieldCheck" :size="16"></ic>确认后才托管积分 · {{network}} · 无真实消费</div></section>
+<div class="space"><canvas id="globe" aria-hidden="true"></canvas><button class="node" v-for="(a,i) in nodes" :class="'n'+i" @click="agent(i)" :title="a[0]"><ic :n="a[1]" :size="22"></ic><b>{{a[0]}}</b></button></div>
+</div>
+<template v-if="!job">
+<div class="line sectiontitle"><h2>热门委托</h2><button class="ghost" @click="demo"><ic n="Play" :size="16"></ic>演示违约改订</button></div>
+<div class="cards"><button v-for="(m,i) in market" class="card" @click="pick(i)" :disabled="busy"><div class="art" :class="'i'+i"></div><div class="tag"><ic :n="m.icon" :size="16"></ic>{{m.name}}</div><div class="description"><h3>{{m.label}}</h3><p>{{m.caption}}</p></div></button></div>
+<div class="line sectiontitle"><h2>最近交易</h2><button class="ghost" @click="go(1)">全部记录</button></div>
+</template>
+</main>
+<template v-if="page===0&&job">
+<div class="line title"><div><div class="kicker"><ic n="Workflow"></ic>{{job.mode==='sandbox'?'沙盒交易回放':'交易轨迹回放'}} · {{job.key.slice(0,8).toUpperCase()}}</div><h2>{{subject(job.plan.params)}}</h2></div><button class="ghost" @click="go(0)"><ic n="Plus"></ic>新建委托</button></div>
+<div class="stage">
+<section class="view panel" :class="cur.tone"><div class="line"><span class="label"><ic n="Network"></ic>智能体协作网络</span><span class="tiny">{{network}}</span></div>
+<div class="arena"><canvas id="live" aria-hidden="true"></canvas><div class="hub"><ic :n="cur.icon" :size="43"></ic><b>{{cur.phase}}</b></div>
+<div v-for="(a,i) in players" :class="['actor','a'+i,{lit:cur.actor===i}]"><ic :n="a[1]"></ic>{{a[0]}}</div></div>
+<div class="focus"><h2>{{cur.title}}</h2><p>{{cur.desc}}</p></div>
+<div class="progress"><button v-for="(a,i) in frames" :title="a.title" @click="seek(i)" :class="{done:i<=pos}"></button></div>
+<div class="line controls"><button @click="play"><ic :n="playing?'Hourglass':ended?'RotateCcw':'Play'"></ic>{{playing?'暂停':ended?'重新播放':'继续'}}</button><button @click="seek(pos-1)" :disabled="pos===0">上一步</button><button @click="seek(pos+1)" :disabled="ended">下一步</button><button @click="speed=speed===2?0.5:speed===1?2:1">{{speed}}×</button><button @click="seek(frames.length-1)">看结果</button></div></section>
+<div class="side"><section class="panel"><div class="line"><h3>资金流向</h3><span class="tiny">授权 {{job.plan.params.budget}} 积分</span></div><div class="stats"><div v-for="(a,i) in ['托管中','已支付','已退回']"><p>{{a}}</p><b>{{money(cur.values[i])}}</b></div></div></section>
+<section class="panel list"><div class="line"><h3>执行记录</h3><span class="tiny">{{pos+1}} / {{frames.length}}</span></div><div ref="feed" class="feed"><button v-for="(a,i) in frames.slice(0,pos+1)" @click="seek(i)" :class="[a.tone,{current:i===pos}]"><ic :n="a.icon"></ic><span>{{a.title}}<small>{{a.desc}}</small></span></button></div></section>
+<div class="line buttons"><button class="ghost" @click="modal='receipt'"><ic n="ReceiptText"></ic>证据与回执</button><button class="primary" @click="download"><ic n="Download"></ic>导出记录</button></div>
+</div></div>
+<div class="panel output" v-if="ended"><div class="line"><h3>{{last.status}} · {{itemName(last.idx)}}</h3><button v-if="last.paid" class="ghost" @click="file">下载{{['行程单','购物凭证','字幕 SRT','资料 CSV'][job.plan.params.s]}}</button></div><p>{{cur.desc}}</p><div v-for="(x,i) in last.checks" class="line row"><span>{{checkName(i)}} · {{x.actual||'未交付'}}</span><span :class="x.ok?'good':'warn'">{{x.ok?'通过':'未通过'}}</span></div></div>
+</template>
+<template v-if="page===1">
+<div class="title line"><h2>交易记录</h2><button class="primary" @click="go(0)">新建委托</button></div>
+<div class="line filters"><input v-model="search" placeholder="搜索任务或订单号"><select v-model="filter"><option value="">全部状态</option><option v-for="a in ['已结清','部分退款','全额退款']">{{a}}</option></select></div></template>
+<section class="panel records" v-if="page===1||(!page&&!job)">
+<div class="empty" v-if="!records.length">{{state.records.length?'没有符合条件的订单':'尚无委托，选择上方场景开始第一笔交易。'}}</div>
+<button class="record" v-for="r in records" @click="replay(r.key)"><ic :n="market[r.params.s].icon" :size="23"></ic><span>{{subject(r.params)}}<small>{{r.key.slice(0,8).toUpperCase()}} · {{date(r.at)}}</small></span><b>{{money(r.paid)}} 分</b><small :class="r.status==='已结清'?'good':'warn'">{{r.status}}</small><ic n="Play"></ic></button></section>
+<template v-if="page===2">
+<div class="title"><h2>服务市场</h2><p>查看服务商的能力范围，选择需要参与比价的服务商。</p></div>
+<div class="chips"><button v-for="(m,i) in market" :class="{chosen:cat===i}" @click="cat=i;skip=[]">{{m.name}}</button></div>
+<div class="vendors"><div class="panel" v-for="([name,desc,price,ts],i) in market[cat].goods"><ic :n="market[cat].icon" :size="32"></ic><h2>{{name}}</h2><p>{{desc}} · {{market[cat].options[0]}}</p><div class="chips"><small v-for="t in ts">{{market[cat].tags[t]}}</small></div><div class="line"><b>{{price}} 分</b><button class="ghost" @click="skip=toggle(skip,i)" :disabled="skip.length===2&&!skip.includes(i)">{{skip.includes(i)?'恢复比价':'排除此家'}}</button></div></div></div>
+<button class="primary more" @click="pick(cat,skip)">由 {{3-skip.length}} 家服务商比价</button>
+</template>
+<template v-if="page===3"><div class="title line"><div><h2>结算与审计</h2><p>{{network}} · 仅使用实验积分</p></div><button class="primary" @click="audit" :disabled="busy"><ic n="ShieldCheck"></ic>核验账本</button></div>
+<div class="panel"><div class="stats"><div v-for="(n,k) in {available:'可用余额',escrow:'托管余额',released:'累计支付'}"><p>{{n}}</p><b>{{money(state.totals[k])}}</b></div></div><p>初始 10,000 积分 · {{state.count}} 条事件 · {{state.records.length}} 次委托</p><code>{{state.address||'浏览器内保存，无链上地址'}}</code></div>
+<div class="panel more"><h3>{{auditText||'等待核验'}}</h3><p>{{local?'校验签名日志、事件顺序、服务商签名和资金守恒。EVM 模式还会与链上余额及订单摘要比对。':'此预览只检查浏览器记录的金额守恒；完整合约、独立进程和签名校验请使用本地版。'}}</p></div>
+<div class="line sectiontitle"><h2>工具</h2></div><div class="chips"><button @click="go(1)">查看交易</button><a v-if="local" href="/">经典实验工作台</a><a v-if="local" href="/scenes/">V1 场景体验馆</a><button @click="modal='settings'">演示设置</button></div></template>
+<footer>PactLab · 合契智能体交易实验室 <span>{{network}}</span></footer>
+</div>
+<div v-if="modal" class="veil" @click.self="close"><section class="dialog" role="dialog" aria-modal="true">
+<div class="line"><h2>{{({plan:'确认委托',settings:'演示设置',receipt:'证据与回执',agent:'智能体分工'})[modal]}}</h2><button @click="close" aria-label="关闭" :disabled="busy"><ic n="X" :size="23"></ic></button></div>
+<template v-if="modal==='plan'">
+<div class="chips"><button v-for="(m,i) in market" @click="change(i)" :class="{chosen:i===p.s}">{{m.name}}</button></div>
+<p class="msg" v-if="note">{{note}}</p>
+<div class="fields"><label>任务<select v-model.number="p.option"><option v-for="(a,i) in market[p.s].options" :value="i">{{a}}</option></select></label><label>最高预算（积分）<input type="number" min="1" max="10000" v-model.number="p.budget"></label></div>
+<label>硬性要求</label><div class="chips"><button v-for="(a,i) in market[p.s].tags" @click="p.tags=toggle(p.tags,i)" :class="{chosen:p.tags.includes(i)}"><ic n="Check" v-if="p.tags.includes(i)" :size="14"></ic>{{a}}</button></div>
+<label>模拟履约事件</label><div class="chips"><button v-for="[id,n] in modes" @click="p.mode=id;p.replace=id==='fault'&&p.s<2" :class="{chosen:p.mode===id}">{{n}}</button></div>
+<label class="checkbox" v-if="p.s<2&&p.mode==='fault'"><input type="checkbox" v-model="p.replace">全额退款后允许按原预算改订一次</label>
+<div class="line subhead"><h3>服务商报价</h3><small>初始价 / 协商价</small></div>
+<div v-if="plan"><details v-for="a in plan.bids"><summary><b>{{market[p.s].goods[a.i][0]}}</b><span>{{a.reason|| (a.i===winner?'首选':'备选')}}</span><span><s>{{a.rounds[0].ask}}</s> {{a.price}} 分</span></summary><p>{{market[p.s].goods[a.i][1]}} · {{a.rounds.slice(1).map((r,i)=>'第'+(i+1)+'轮 出价 '+r.bid+' / 要价 '+r.ask).join('，')}}</p></details></div>
+<p class="msg">{{block||summary}}</p>
+<button class="primary wide" @click="run" :disabled="busy||!!block"><ic n="ShieldCheck"></ic>{{busy?'执行中…':'授权并执行'+(plan&&winner!=null?' · '+plan.bids[winner].price+' 分':'')}}</button>
+</template>
+<template v-if="modal==='settings'">
+<label>回放速度</label><div class="chips"><button v-for="a in [0.5,1,2]" @click="speed=a" :class="{chosen:a===speed}">{{a}}×</button></div>
+<label>指令解析</label><div class="chips"><button :class="{chosen:!llm}" @click="llm=false">本地规则</button><button :class="{chosen:llm}" @click="llm=true" :disabled="!state.model">大模型</button></div>
+<p>{{state.model?'启用大模型会将输入发送至已配置的模型服务，仅用于提取条件。':'未启用模型接口。规则支持京都、东京、大阪三日游、耳机、三段字幕与采购资料。'}}</p>
+<p>所有报价和违约均为模拟。演示回放显示已完成的操作，暂停不影响结算。</p>
+<button class="ghost more" @click="fullscreen">切换全屏</button>
+<div v-if="!local"><button class="ghost more" @click="reset">重置沙盒积分与记录</button></div>
+</template>
+<template v-if="modal==='agent'"><div class="panel more" v-for="(a,i) in nodes" :class="{chosen:i===who}"><h3>{{a[0]}}</h3><p>{{a[2]}}</p></div></template>
+<template v-if="modal==='receipt'&&job">
+<p>{{network}} · {{subject(job.plan.params)}}</p><code>{{job.address||'沙盒无链上交易'}}</code>
+<details open><summary>报价与议价记录</summary><div class="row" v-for="a in job.plan.bids">{{itemName(a.i)}} · {{a.reason||a.price+' 分'}}<p v-for="(r,i) in a.rounds.slice(1)">第 {{i+1}} 轮 · 出价 {{r.bid}} / 要价 {{r.ask}}</p><code>{{job.plan.quotes?.[a.i]?.[0].address}}</code></div></details>
+<details v-for="(x,i) in job.steps" open><summary>{{x.title}} · {{itemName(x.idx)}}</summary><p>托管 {{x.held}} / 已付 {{x.paid}} / 已退 {{x.refund}}</p><p v-for="c in x.checks">预期 {{c.expected}} · 实收 {{c.actual||'缺失'}}</p><template v-if="x.receipt"><p v-if="job.mode!=='sql'">区块 {{x.receipt.height}} · Gas {{x.receipt.gas}}</p><code>{{x.receipt.tx}}</code><p>证据摘要</p><code>{{x.receipt.proof}}</code></template></details><button class="primary wide" @click="download">导出完整 JSON</button></template>
+<p class="warn" v-if="error">{{error}}</p>
+</section></div>
+</div><script src="app.js"></script></body></html>

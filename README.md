@@ -1,12 +1,24 @@
-# 合契 PactLab
+# 合契 PactLab V2 · 智能体交易中枢
 
 基于区块链的 AI Agent 自主交易与争议仲裁系统设计与实现 · 本科毕业设计原型
+
+V2 从个人助理进入交易流程。三个独立服务商进程参与竞价，用户确认后执行实验积分托管、分项核验、退款和限额内改订。核心问题是代理如何在一次授权下处理交易失败。**仅供单机研究和演示，不连接真实交易平台。**
+
+## V2 快速开始
+
+- 推荐 Python 3.12。Windows 运行 `start.cmd`，Linux/macOS 运行 `sh run.sh`。也可以在虚拟环境执行 `python -m pip install -r requirements.txt` 和 `python app.py`。
+- 打开 [交易中枢](http://127.0.0.1:8765/v2/) 选择「演示违约改订」，查看合格报价与授权上限，确认后可以暂停或重放。只打开 HTML 文件无法连接后端。
+- 每次演示前先关闭旧服务。Windows 可运行 `demo_v2.cmd` 创建独立场次，其余系统通过环境变量 `PACT_HOME` 指定新的空目录。原场次的文件不会被清除。
+- [演示脚本、协议与实验边界](docs/V2.md) · [经典工作台](http://127.0.0.1:8765/) · [V1 场景](http://127.0.0.1:8765/scenes/)
+- 运行全部测试使用 `python -m unittest discover -s tests -v`。体验版封面由图像模型生成，粒子动画由 Canvas 在本地绘制。三套界面账本独立。
+
+## V1 工作台说明
 
 面向标讯数据采购。单机、单操作员、四类签名账号。卖方、核验方为程序化角色，复核人由操作者切换。仅使用实验积分，请勿导入真实账户或对外开放服务。交易所用的供应商、报价、用户和场景均为虚构，不代表实际机构有交付过失。
 
 ## 运行
 
-- 完整软件资料包在 Windows x64 下解压至短路径，保留 Win64 和 PactLab 两个同级目录，双击上一级的启动系统.cmd。默认只监听 http://127.0.0.1:8765 。首次启动需要解压完整目录，浏览器无响应时看控制台日志。按 Ctrl+C 停止。Win64 为配套的便携环境，非签名安装器，未经原生 Windows 试跑。
+- 完整软件资料包在 Windows x64 下解压至短路径，保留 Win64 和 PactLab 两个同级目录，双击上一级的启动系统.cmd 后访问工作台根路径。默认只监听 http://127.0.0.1:8765 。首次启动需要解压完整目录，浏览器无响应时看控制台日志。按 Ctrl+C 停止。Win64 为配套的便携环境，非签名安装器，未经原生 Windows 试跑。
 - 独立源码可用 Python 3.12 的虚拟环境。Windows 可运行 start.cmd，Linux/macOS 可用 sh run.sh。首次联网安装 PyPI 依赖。也可依次执行 python -m venv .venv、激活虚拟环境、python -m pip install -r requirements.txt、python app.py。服务器不需要 Node。启动时加 --no-browser 可关闭自动打开浏览器。
 - 默认使用 Vue 3.5.22、FastAPI、SQLite 与 PyEVM，使用编译好的 Solidity 合约，所有前端资源均在 static。API 交互文档 /docs 的 Swagger UI 资源需要网络，离线请读 docs/openapi.json。数据和链密钥写入 runtime，请勿上传该目录。演示新数据可以设置环境变量 PACT_HOME 指向新空目录，勿同时运行两个进程写同一数据库。
 - 首次运行从 10,000 实验积分起步。需要清洁环境时先停止程序，备份整个 runtime 后更换数据目录。外置链或 PostgreSQL 模式请同时保留链、凭据与数据库，不能只换一项。

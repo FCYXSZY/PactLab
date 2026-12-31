@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from contextlib import asynccontextmanager
+from orbit import Orbit, Prompt, RequestPlan, Execute, interpret
 from agents import CASES, Mandate, decide
 from service import Command, Market
 from ledger import BASE, require
@@ -22,12 +23,14 @@ async def startup(app):
     db = Market(home / "orders.db", mode, os.getenv("PACT_DSN"))
     app.state.market = db
     app.state.gallery = Gallery(home, mode)
+    app.state.orbit = Orbit(home, mode)
     yield
+    app.state.orbit.close()
     app.state.gallery.close()
     db.j.db.close()
 
 
-app = FastAPI(title="PactLab 可信交易实验室", version="1.0.0", lifespan=startup)
+app = FastAPI(title="PactLab 可信交易实验室", version="2.0.0", lifespan=startup)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
@@ -35,6 +38,39 @@ app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 
 app.mount("/scenes", StaticFiles(directory=DIR, html=True), name="scenes")
+
+
+app.mount("/v2", StaticFiles(directory=BASE / "static" / "v2", html=True), name="orbit")
+
+
+@app.get("/api/v2/state")
+def orbit_state():
+    return app.state.orbit.summary()
+
+
+@app.post("/api/v2/plan")
+def orbit_plan(plan: RequestPlan):
+    return app.state.orbit.plan(plan)
+
+
+@app.post("/api/v2/interpret")
+def orbit_parse(prompt: Prompt):
+    return interpret(prompt.text)
+
+
+@app.post("/api/v2/run")
+def orbit_run(cmd: Execute):
+    return app.state.orbit.execute(cmd)
+
+
+@app.get("/api/v2/history/{key}")
+def orbit_history(key: str):
+    return app.state.orbit.result(key)
+
+
+@app.get("/api/v2/audit")
+def orbit_audit():
+    return app.state.orbit.audit()
 
 
 @app.get("/api/scenes")
@@ -177,7 +213,13 @@ if __name__ == "__main__":
                         pass
                     webbrowser.open(
                         "http://127.0.0.1:8765"
-                        + ("/scenes/" if "--scenes" in sys.argv else "")
+                        + (
+                            "/scenes/"
+                            if "--scenes" in sys.argv
+                            else "/"
+                            if "--classic" in sys.argv
+                            else "/v2/"
+                        )
                     )
                     break
                 except OSError:
