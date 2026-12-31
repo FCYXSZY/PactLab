@@ -1,0 +1,27 @@
+test_export_roundtrip (test_export.Audit.test_export_roundtrip) ... ok
+test_allocation (test_market.Rules.test_allocation) ... ok
+test_model_cannot_overspend (test_market.Rules.test_model_cannot_overspend) ... ok
+test_pool_conditions (test_market.Rules.test_pool_conditions) ... ok
+test_samples (test_market.Rules.test_samples) ... ok
+test_versions (test_market.Rules.test_versions) ... ok
+test_agreement (test_market.System.test_agreement) ... ok
+test_contract_guards (test_market.System.test_contract_guards) ... ok
+test_double_click (test_market.System.test_double_click) ... ok
+test_handoff (test_market.System.test_handoff) ... ok
+test_http (test_market.System.test_http) ... ok
+test_multiple_local (test_market.System.test_multiple_local) ... ok
+test_no_evidence (test_market.System.test_no_evidence) ... ok
+test_non_delivery (test_market.System.test_non_delivery) ... ok
+test_partial (test_market.System.test_partial) ... ok
+test_partial_recovery (test_market.System.test_partial_recovery) ... ok
+test_report_linkage (test_market.System.test_report_linkage) ... ok
+test_review (test_market.System.test_review) ... ok
+test_same_evidence (test_market.System.test_same_evidence) ... ok
+test_tamper (test_market.System.test_tamper) ... ok
+test_decisions (test_scenes.SceneTests.test_decisions) ... ok
+test_evm_scenes (test_scenes.SceneTests.test_evm_scenes) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 8.557s
+
+OK

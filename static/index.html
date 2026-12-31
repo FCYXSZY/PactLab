@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>合契 · PactLab 可信交易实验室</title>
+    <link rel="icon" href="/static/mark.svg" />
+    <link rel="stylesheet" href="/static/app.css" />
+    <script src="/static/vue.js"></script>
+    <script src="/static/icons.js"></script>
+  </head>
+  <body>
+    <div id="app" v-cloak>
+      <aside :class="{show:menu}">
+        <div class="brand">
+          <img src="/static/mark.svg" width="36" />
+          <b>合契</b>
+          <span>PactLab</span>
+        </div>
+        <button onclick="location.href='/scenes/'"><ic n="BookOpen"></ic>交易体验馆</button>
+        <template v-for="(x,i) in nav">
+          <small v-if="i==0||i==4">{{i?'查证与分析':'交易工作区'}}</small>
+          <button :class="{on:tab===i}" @click="go(i)">
+            <ic :n="x[1]"></ic>
+            {{x[0]}}
+            <span class="counter" v-if="i===3&&pending.length">{{pending.length}}</span>
+          </button>
+        </template>
+        <div class="grow"></div>
+        <button @click="guide=true;menu=false">
+          <ic n="BookOpen"></ic>
+          操作指南
+        </button>
+        <div class="net">
+          <span class="dot"></span>
+          {{chainName}}
+          <p>{{data.storage}} · {{data.mode=='besu'?'4 节点配置':'本机实验环境'}}</p>
+        </div>
+      </aside>
+      <div v-if="menu" class="mask" @click="menu=false"></div>
+      <main>
+        <header>
+          <button class="mobile flat" @click="menu=true"><ic n="AlignJustify"></ic></button>
+          <span class="muted">工作空间</span>
+          <ic n="ChevronRight" :size="15"></ic>
+          <b>{{nav[tab][0]}}</b>
+          <div class="grow"></div>
+          <button class="flat" @click="refresh" title="刷新数据"><ic n="RefreshCw"></ic></button>
+          <div class="vert"></div>
+          <div class="avatar">研</div>
+          <div>实验操作员</div>
+        </header>
+        <section v-if="ready">
+          <template v-if="tab===0">
+            <div class="hero">
+              <div class="heroContent">
+                <div class="eyebrow">
+                  <i></i>
+                  AGENT COMMERCE
+                </div>
+                <h1>智能体可信交易工作台</h1>
+                <p>设定采购条件，观察智能体如何比价、履约和处理分歧。</p>
+                <div class="row">
+                  <button class="prime" @click="go(1)">
+                    <ic n="Plus"></ic>
+                    新建委托
+                  </button>
+                  <button class="soft" @click="demo">
+                    <ic n="Play" :size="16"></ic>
+                    运行示例订单
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="stats">
+              <div v-for="(k,i) in fields">
+                <div class="row muted">
+                  <ic :n="k[2]" :size="18"></ic>
+                  {{k[1]}}
+                </div>
+                <strong>{{num(data.totals[k[0]])}}</strong>
+                <small>积分</small>
+              </div>
+            </div>
+          </template>
+          <div v-else class="heading">
+            <div>
+              <h1>{{nav[tab][0]}}</h1>
+              <p>{{nav[tab][2]}}</p>
+            </div>
+            <button v-if="tab===2" @click="go(1)" class="prime">
+              <ic n="Plus"></ic>
+              新建委托
+            </button>
+          </div>
+          <template v-if="tab===0||tab===2||tab===3">
+            <div class="columns" :class="{only:tab!==0}">
+              <article class="table">
+                <div class="title">
+                  <h2>
+                    {{tab===0?'近期订单':tab===3?'争议队列':'采购记录'}}
+                    <em>{{list.length}}</em>
+                  </h2>
+                  <button v-if="!tab" class="flat" @click="go(2)">
+                    查看全部
+                    <ic n="ArrowRight" :size="16"></ic>
+                  </button>
+                  <input v-else v-model.trim="search" placeholder="搜索订单号或项目" class="search" />
+                </div>
+                <div class="hscroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>项目 / 订单号</th>
+                        <th>订单金额</th>
+                        <th>状态</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="s in list.slice((page-1)*6,page*6)"
+                        @click="show(s)"
+                        tabindex="0"
+                        @keyup.enter="show(s)"
+                      >
+                        <td>
+                          <div class="project">{{s.source.name}}</div>
+                          <code>{{s.id}}</code>
+                        </td>
+                        <td>{{s.price}} 积分</td>
+                        <td>
+                          <span class="badge" :class="{warn:dispute(s),gray:!s.held}">{{s.status}}</span>
+                        </td>
+                        <td><ic n="ChevronRight" :size="16"></ic></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="empty" v-if="!list.length">
+                  <span class="tile"><ic :n="tab==3?'Scale':'ScrollText'" :size="28"></ic></span>
+                  <h3>{{search?'无匹配记录':tab===3?'暂无待处理争议':'还没有交易记录'}}</h3>
+                  <p>{{search?'请更换搜索词':'运行示例，查看 90 积分如何分项结算。'}}</p>
+                  <button class="text" @click="search?search='':demo()">
+                    {{search?'清空搜索':'运行示例订单'}}
+                    <ic n="ArrowRight" :size="16"></ic>
+                  </button>
+                </div>
+                <div v-if="list.length>6" class="right pad">
+                  <button :disabled="page===1" @click="page--">上一页</button>
+                  {{page}} / {{Math.ceil(list.length/6)}}
+                  <button :disabled="page*6>=list.length" @click="page++">下一页</button>
+                </div>
+              </article>
+              <article v-if="!tab" class="calc">
+                <div class="title">
+                  <h2>联合核验试算</h2>
+                  <ic n="ChartNoAxesCombined"></ic>
+                </div>
+                <div class="price">
+                  <strong>{{maxfee}}</strong>
+                  积分 / 单
+                  <span class="badge" :class="{warn:maxfee>20}">{{maxfee>20?'超出限额':'授权内'}}</span>
+                </div>
+                <div class="bars">
+                  <button
+                    v-for="i in [1,20,33,34,100]"
+                    @click="count=i"
+                    :class="{pick:count==i}"
+                    :title="i+' 单，最高 '+(Math.ceil(600/i)+2)+' 积分'"
+                  >
+                    <span>{{Math.ceil(600/i)+2}}</span>
+                    <i :style="{height:(Math.log2(2+600/i)*7)+'px'}"></i>
+                    <code>{{i}} 单</code>
+                  </button>
+                </div>
+                <p class="tiny">最高分摊额按整数向上取整。柱高采用对数刻度，单笔限额 20 积分。</p>
+                <button class="text" @click="go(4)">
+                  调整分摊参数
+                  <ic n="ArrowRight" :size="15"></ic>
+                </button>
+              </article>
+            </div>
+          </template>
+          <div v-if="tab===1" class="columns formcols">
+            <article class="pad">
+              <h2>采购授权</h2>
+              <p>每单含首次公告日期、合同包号、第一候选人中标金额三项数据。</p>
+              <label>
+                采购项目
+                <select v-model="form.case">
+                  <option v-for="p in cases" :value="p.id">{{p.name}}</option>
+                </select>
+              </label>
+              <div class="row split">
+                <label>
+                  采购用途
+                  <select v-model="form.purpose">
+                    <option>会前调研</option>
+                    <option>历史归档</option>
+                  </select>
+                </label>
+                <label>
+                  协议版本
+                  <select v-model.number="form.rule">
+                    <option value="1">v1 · 补正期 8 小时</option>
+                    <option value="2">v2 · 补正期 12 小时</option>
+                  </select>
+                </label>
+              </div>
+              <label>数据版本</label>
+              <div class="seg row">
+                <button
+                  v-for="v in ['latest','history']"
+                  :class="{chosen:form.version==v}"
+                  @click="form.version=v"
+                >
+                  {{v=='latest'?'更正后版本':'原公告快照'}} · {{v=='latest'?src.date:src.original}}
+                </button>
+              </div>
+              <div class="split row">
+                <label>
+                  采购上限（积分）
+                  <input type="number" v-model.number="form.budget" min="0" />
+                </label>
+                <label>
+                  核验上限（另行授权）
+                  <input type="number" v-model.number="form.cap" min="0" />
+                </label>
+                <label>
+                  交付期限（小时）
+                  <input type="number" min="1" v-model.number="form.due" />
+                </label>
+              </div>
+              <div class="split row">
+                <label>
+                  买方策略
+                  <select v-model="form.model">
+                    <option value="local">离线规则代理</option>
+                    <option value="llm">大模型工具调用</option>
+                  </select>
+                </label>
+                <label>
+                  模拟交付情形
+                  <select v-model="form.scenario">
+                    <option v-for="(x,k) in scenes" :value="k">{{x}}</option>
+                  </select>
+                </label>
+              </div>
+              <div class="line"></div>
+              <div class="right">
+                <button @click="reset">恢复默认</button>
+                <button class="prime" @click="quote">
+                  <ic n="Bot"></ic>
+                  授权并询价
+                </button>
+              </div>
+            </article>
+            <article class="pad">
+              <h2>智能体选购</h2>
+              <div v-if="!offer" class="empty">
+                <span class="tile"><ic n="Bot" :size="31"></ic></span>
+                <h3>等待授权</h3>
+                <p>买方将在两家服务商中筛选符合版本、交期与余额要求的最低价报价。</p>
+              </div>
+              <template v-else>
+                <div class="offer" v-for="q in offer.offers" :class="{chosen:offer.selected==q.index}">
+                  <div class="row">
+                    <b>{{q.vendor}}</b>
+                    <div class="grow"></div>
+                    <b>{{q.price}} 积分</b>
+                  </div>
+                  <p>{{q.versions.length==1?'仅历史快照':'历史与更正版本'}} · {{q.eta}} 小时交付</p>
+                  <span :class="['badge',{warn:q.reason}]">
+                    {{q.reason||(q.index==offer.selected?'代理推荐':'可选')}}
+                  </span>
+                </div>
+                <h3>{{offer.decision}}</h3>
+                <button class="prime full" @click="buy" :disabled="offer.selected==-1">
+                  确认委托并自动执行
+                  <ic n="ArrowRight"></ic>
+                </button>
+                <p class="tiny">提交时重新检查授权及报价。合格项自动结算，有分歧的条目保留托管。</p>
+              </template>
+            </article>
+          </div>
+          <template v-if="tab===4">
+            <div class="columns formcols">
+              <article class="pad">
+                <h2>合购条件</h2>
+                <label>
+                  有效订单数 · {{count}} 单
+                  <input type="range" min="1" max="100" v-model.number="count" />
+                </label>
+                <div class="row wrap">
+                  <button v-for="i in [1,20,33,34,100]" :class="{chosen:i==count}" @click="count=i">
+                    {{i}} 单
+                  </button>
+                </div>
+                <div class="row split">
+                  <label>
+                    固定报价
+                    <input type="number" min="0" v-model.number="base" />
+                  </label>
+                  <label>
+                    每单匹配费
+                    <input type="number" min="0" v-model.number="unit" />
+                  </label>
+                  <label>
+                    授权上限
+                    <input type="number" min="0" v-model.number="cap" />
+                  </label>
+                </div>
+                <p>固定费用按订单号顺序均分，余数由排在前面的订单各承担 1 积分。</p>
+                <div class="line"></div>
+                <button @click="count--" :disabled="count<=1">模拟一户退出</button>
+              </article>
+              <article class="pad">
+                <h2>分摊结果</h2>
+                <div class="price">
+                  <strong>{{sim.max}}</strong>
+                  积分 / 单（最高）
+                </div>
+                <div class="notice" :class="{yellow:!sim.ok}">{{sim.note}}</div>
+                <p>分摊总额　{{sim.total}} 积分</p>
+                <p>{{sim.dist}}</p>
+                <p>这里仅试算。实际联合核验使用固定报价 600、匹配费 2，需在具体争议订单内确认。</p>
+                <button @click="go(3)" class="text">
+                  处理争议
+                  <ic n="ArrowRight"></ic>
+                </button>
+              </article>
+            </div>
+            <article class="pad">
+              <h2>核验报告索引</h2>
+              <p v-if="!reports.length">还没有报告。打开一笔争议订单可免费核对原文或购买联合核验。</p>
+              <button class="report" v-for="r in reports" @click="show(r)">
+                <ic n="FileCheck2"></ic>
+                {{r.report.id}} · {{r.source.name}} · {{r.revoked?'已撤回':'引用 '+refs(r).length+' 单'}}
+                <ic n="ChevronRight"></ic>
+              </button>
+            </article>
+          </template>
+          <template v-if="tab===5">
+            <article class="pad">
+              <div class="title nopad">
+                <h2>{{chainName}} · {{data.events.length}} 条签名事件</h2>
+                <div class="row wrap">
+                  <a class="btn" href="/api/export">
+                    <ic n="Download"></ic>
+                    导出 JSON
+                  </a>
+                  <button class="prime" @click="audit">
+                    <ic n="ShieldCheck"></ic>
+                    核对账本
+                  </button>
+                </div>
+              </div>
+              <p class="break">合约地址　{{data.address}}</p>
+              <div v-if="verified" class="notice">{{verified}}</div>
+            </article>
+            <article class="pad">
+              <h2>确认记录</h2>
+              <p v-if="!data.events.length">交易确认后可在这里核对凭证。</p>
+              <details v-for="ev in data.events">
+                <summary>
+                  <code>#{{ev.height}}</code>
+                  　{{ev.title}}　
+                  <code>{{ev.id}}</code>
+                </summary>
+                <receipt :e="ev"></receipt>
+              </details>
+            </article>
+          </template>
+          <template v-if="tab===6">
+            <article class="pad">
+              <div class="title nopad">
+                <h2>四组对照与分摊成本</h2>
+                <a class="btn" href="/api/csv">
+                  下载 CSV
+                  <ic n="Download"></ic>
+                </a>
+              </div>
+              <p>
+                离散模拟 · 12 个公告项目，10
+                种到达顺序，比较相同参数下的补救结果。下表选取同源、无可复用证据、期限充足的场景。
+              </p>
+              <div class="row wrap">
+                <button v-for="n in [1,20,33,34,100]" @click="scale=n" :class="{chosen:scale==n}">
+                  {{n}} 单
+                </button>
+              </div>
+              <div class="hscroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>策略</th>
+                      <th>有效补救率</th>
+                      <th>误退率</th>
+                      <th>单次补救成本</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in results.summary?.[scale]">
+                      <td>{{r.group}}</td>
+                      <td>{{r.rate}}%</td>
+                      <td>{{r.falseRate}}%</td>
+                      <td>{{r.cost==null?'无有效补救':r.cost+' 积分'}}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>丙、丁组使用相同分摊算法。此表不包含共识或网络耗时。误退率使用另外构造的合格对照条目。</p>
+            </article>
+            <div class="columns formcols">
+              <article class="pad" v-if="results.qbft">
+                <h2>四节点离线测试</h2>
+                <p>随包实测记录 · Besu 25.5.0，单机 QBFT</p>
+                <div class="price">
+                  <strong>{{new Set(results.qbft.blockHashes).size==1?'4 / 4':'待核对'}}</strong>
+                  节点哈希一致
+                </div>
+                <p>停掉一台后继续分项结算和退款，恢复后核对第 {{results.qbft.after}} 个区块。</p>
+                <code class="break">{{results.qbft.blockHashes[0]}}</code>
+              </article>
+              <article class="pad">
+                <h2>公告样本</h2>
+                <p>以下金额取自更正公告列出的前后值。交易、交付和分摊情境为模拟。</p>
+                <details v-for="q in cases">
+                  <summary>{{q.id}} · {{q.name}}</summary>
+                  <p>{{q.before}} → {{q.after}} 元 · {{q.split}}</p>
+                  <a :href="q.url" target="_blank" rel="noopener">中国政府采购网 · {{q.date}} ↗</a>
+                </details>
+              </article>
+            </div>
+          </template>
+          <footer>合契 PactLab　 /　实验积分无现金价值　·　仅供教学与本地研究</footer>
+        </section>
+      </main>
+      <div v-if="current||guide" class="mask" @click.self="close">
+        <div class="drawer" role="dialog">
+          <div class="title sticky">
+            <h2>{{guide?'操作指南':'订单详情'}}</h2>
+            <button @click="close" class="flat" aria-label="关闭"><ic n="X"></ic></button>
+          </div>
+          <div class="pad" v-if="guide">
+            <h2>一笔订单，三种处理方式</h2>
+            <p>
+              先运行示例。代理排除缺少更正版本的 60 积分报价，选用 90
+              积分服务。首次公告日期、包号验收通过，金额漏更，留下 30 积分。
+            </p>
+            <h3>01　自动补正</h3>
+            <p>选择「卖方补正」。服务商按约重新提交，系统自动结清余款。</p>
+            <h3>02　逾期退款</h3>
+            <p>
+              再建一笔示例，选择「免费查证」或另行授权「联合核验」。核实后推进到期，系统只退有争议的金额。核验费单列。
+            </p>
+            <h3>03　人工复核</h3>
+            <p>提出异议并填写依据。切换到复核人后，可选择付款或退款。证据不够时保持暂停，允许双方补充。</p>
+            <h3>实验环境</h3>
+            <p>
+              单人分角色演示。每单使用独立实验时钟，时间由操作员显式推进。系统内部裁决不具有法定仲裁效力。默认离线规则代理，可选工具调用模型。账本模式请看左下角。
+            </p>
+            <div class="row wrap">
+              <a href="/docs" target="_blank" class="btn">API 文档 ↗</a>
+              <a href="/.well-known/agent-card.json" class="btn" target="_blank">智能体协议清单 ↗</a>
+            </div>
+          </div>
+          <div class="pad" v-else-if="current">
+            <div class="row">
+              <code>{{current.id}}</code>
+              <span class="badge" :class="{warn:dispute(current)}">{{current.status}}</span>
+              <div class="grow"></div>
+              <span class="muted">v{{current.rule}} · {{current.client}}</span>
+            </div>
+            <h2 class="name">{{current.source.name}}</h2>
+            <p>
+              {{current.supplier}}　/　{{current.mandate.version=='latest'?'更正后版本':'原公告快照'}}　/　{{current.mandate.purpose}}
+            </p>
+            <div class="amounts">
+              <div
+                v-for="k in [['price','总额'],['paid','已付'],['held','托管'],['refund','已退'],['fee','核验费']]"
+              >
+                <small>{{k[1]}}</small>
+                <b>{{current[k[0]]}}</b>
+              </div>
+            </div>
+            <div class="tabs">
+              <button
+                v-for="(name,i) in ['履约处理','授权与证据','链上回执']"
+                :class="{active:sub===i}"
+                @click="sub=i"
+              >
+                {{name}}
+              </button>
+            </div>
+            <template v-if="sub===0">
+              <div v-if="current.delivery">
+                <h3>逐项验收 · 每项 {{current.price/3}} 积分</h3>
+                <div v-for="(name,i) in ['首次公告日期','合同包号','中标金额']" class="item">
+                  <ic :n="i<2||current.status=='已结清'?'CircleCheck':current.held?'Clock3':'RotateCcw'"></ic>
+                  <span>{{name}}</span>
+                  <code>
+                    {{[current.delivery.original,current.delivery.lot,current.delivery.amount+' 元'][i]}}
+                  </code>
+                  <div class="grow"></div>
+                  <b>{{i<2||current.status=='已结清'?'已结算':current.held?'已冻结':'已退款'}}</b>
+                </div>
+                <div v-if="current.delivery.amount!=current.expected" class="notice yellow">
+                  金额不符。按约定版本，应为 {{current.expected}} 元，交付值为 {{current.delivery.amount}}
+                  元。
+                </div>
+              </div>
+              <template v-if="current.status==='待交付'">
+                <div class="notice">
+                  距离交付期限还有 {{remaining}}
+                  小时。{{current.mandate.scenario=='missing'?'当前模拟未交付，可推进至到期。':''}}
+                </div>
+                <button v-if="current.mandate.scenario!='missing'" class="prime" @click="act('deliver')">
+                  执行交付并验收
+                </button>
+              </template>
+              <template v-if="current.status=='争议中'">
+                <h3>争议处理 · 剩余 {{remaining}} 小时</h3>
+                <div v-if="!current.report">
+                  <div class="row wrap">
+                    <button @click="act('verify',{method:'free'})">
+                      <ic n="FileSearch"></ic>
+                      免费查证
+                    </button>
+                    <button @click="pool=!pool" :class="{chosen:pool}">
+                      <ic n="Network"></ic>
+                      联合核验
+                    </button>
+                    <button v-if="usable" @click="act('verify',{method:'reuse',report:usable.report.id})">
+                      复用 {{usable.report.id}}
+                    </button>
+                  </div>
+                  <div class="pool" v-if="pool">
+                    <p>
+                      优先使用可用的免费证据。本实验可模拟附件分散时购买核验。其他参与单为模拟账户，仅本地订单真实扣除积分。
+                    </p>
+                    <label v-if="linked.length">同源待核验订单</label>
+                    <label class="check" v-for="s in linked">
+                      <input type="checkbox" v-model="peers" :value="s.id" />
+                      {{s.id}} · 已授权上限 {{s.feeCap}}
+                    </label>
+                    <div class="row split">
+                      <label>
+                        总订单数（含本单）
+                        <input type="number" min="1" max="100" v-model.number="count" />
+                      </label>
+                      <label>
+                        预计追回概率 %
+                        <input type="number" min="0" max="100" v-model.number="chance" />
+                      </label>
+                    </div>
+                    <button @click="preview">重新计算</button>
+                    <template v-if="estimate">
+                      <p>
+                        本地 {{estimate.local}} 单，模拟 {{estimate.virtual}} 单。合计 {{estimate.total}}
+                        积分，本单分摊 {{estimate.own}} 积分，上限 {{current.feeCap}}。
+                      </p>
+                      <div class="notice yellow" v-if="!estimate.ok">
+                        {{estimate.issues.join('、')}}，未扣款。
+                      </div>
+                      <button
+                        v-else
+                        class="prime"
+                        @click="act('verify',{method:'pool',count,chance,peers,authorized:true})"
+                      >
+                        授权本地 {{estimate.localSum}} 积分并核验
+                      </button>
+                    </template>
+                  </div>
+                </div>
+                <div class="notice" v-else>
+                  已核验 · {{current.report.id}} · 支出 {{current.fee}} 积分。若卖方逾期未补正，可按约退款。
+                </div>
+                <div class="row wrap mt">
+                  <button class="prime" @click="act('fix')">卖方补正</button>
+                  <button @click="appeal=!appeal">提出异议</button>
+                </div>
+              </template>
+              <div class="mt" v-if="['待交付','争议中'].includes(current.status)">
+                <button @click="act('advance',{hours:remaining})">
+                  <ic n="Timer"></ic>
+                  推进至到期（+{{remaining}}h）
+                </button>
+                <p>
+                  {{current.status=='待交付'?'未交付将全额退款。':current.verified?'漏更且未补正将退回争议项。':'尚未核验，到期后将转人工复核。'}}
+                </p>
+              </div>
+              <template v-if="current.status=='待复核'||(current.status=='争议中'&&appeal)">
+                <h3>申辩与复核</h3>
+                <p>证据不足时保持冻结。由双方约定的复核人作出决定。</p>
+                <div class="notice" v-for="r in current.statements">{{r.role}} · {{r.reason}}</div>
+                <label>
+                  实验角色
+                  <select v-model="role">
+                    <option>买方</option>
+                    <option>卖方</option>
+                    <option v-if="current.status=='待复核'">复核人</option>
+                  </select>
+                </label>
+                <label>
+                  {{role=='复核人'?'裁决理由':'申辩依据'}}
+                  <textarea
+                    rows="3"
+                    v-model.trim="reason"
+                    placeholder="请描述证据来源和适用的版本"
+                    maxlength="400"
+                  ></textarea>
+                </label>
+                <div class="row" v-if="role=='复核人'">
+                  <button class="prime" @click="act('refund',{reason,role})">裁决退款</button>
+                  <button @click="act('pay',{reason,role})">裁决付款</button>
+                </div>
+                <button v-else @click="act('submit',{reason,role})">提交申辩</button>
+              </template>
+              <div v-if="!current.held" class="notice">
+                已完成 · {{current.verdict||history[0].title}}。本单不会重复结算。
+              </div>
+              <div class="notice yellow" v-if="current.revoked">
+                报告已撤回 ·
+                {{current.revoked}}。{{current.recheck?'已登记复查，历史资金记录不变。':'暂停自动结算。'}}
+              </div>
+              <div class="line"></div>
+              <h3>操作时间线</h3>
+              <div class="event" v-for="e in history">
+                <span></span>
+                <div>
+                  {{e.title}}
+                  <p>{{new Date(e.at).toLocaleString('zh-CN')}}　·　#{{e.height}}</p>
+                </div>
+              </div>
+            </template>
+            <template v-if="sub===1">
+              <h3>签约与授权</h3>
+              <p>
+                预算 {{current.mandate.budget}} 积分，核验上限 {{current.feeCap}} 积分，交付期
+                {{current.mandate.due}} 小时。模型策略 {{current.mandate.model}}。
+              </p>
+              <div v-for="q in current.offers" class="item">
+                {{q.vendor}} · {{q.price}} 积分
+                <div class="grow"></div>
+                {{q.reason||(current.supplier==q.vendor?'已选中':'备选')}}
+              </div>
+              <p>买卖双方签署的条款摘要</p>
+              <code class="break">{{current.agreement}}</code>
+              <h3>公告依据</h3>
+              <p>
+                合同包 {{current.source.lot}} · {{current.source.code||current.source.id}} ·
+                {{current.source.scope}}
+              </p>
+              <div class="notice">
+                {{current.source.original}}　{{current.source.before}} 元
+                <br />
+                {{current.source.date}}　{{current.source.after}} 元
+              </div>
+              <a :href="current.source.url" target="_blank" rel="noopener">查看政府采购网更正公告 ↗</a>
+              <template v-if="current.report">
+                <h3>核验凭证 · {{current.report.id}}</h3>
+                <p class="break">{{current.report.evidence}}</p>
+                <p>引用订单　{{refs(current).map(x=>x.id).join('、')}}</p>
+                <details v-if="current.report.allocation">
+                  <summary>查看分摊明细</summary>
+                  <p v-for="(v,key) in current.report.allocation.costs">{{key}}　{{v}} 积分</p>
+                </details>
+                <div v-if="!current.revoked">
+                  <label>
+                    报告撤回原因
+                    <input v-model.trim="withdraw" placeholder="例如：报告覆盖的公告版本有误" />
+                  </label>
+                  <button @click="act('revoke',{reason:withdraw})">撤回并通知引用订单</button>
+                </div>
+                <p v-else>已撤回 · {{current.revoked}}</p>
+              </template>
+              <h3>更换买方客户端</h3>
+              <p>原协议 v{{current.rule}}，经授权后保留原条款及结算记录。</p>
+              <label>
+                新客户端名称
+                <input v-model.trim="client" />
+              </label>
+              <label class="check">
+                <input type="checkbox" v-model="authorized" />
+                委托人同意接续原约
+              </label>
+              <button @click="act('handoff',{authorized,client})">确认接续</button>
+            </template>
+            <template v-if="sub===2">
+              <details v-for="e in history" :open="e===history[0]">
+                <summary>#{{e.height}}　{{e.title}}</summary>
+                <receipt :e="e"></receipt>
+              </details>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div v-if="message" class="toast" role="alert" @click="message=''">{{message}}</div>
+      <div v-if="busy" class="loading">
+        <ic n="LoaderCircle"></ic>
+        {{busy}}
+      </div>
+    </div>
+    <script src="/static/main.js"></script>
+  </body>
+</html>

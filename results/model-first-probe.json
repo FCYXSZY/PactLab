@@ -1,0 +1,23 @@
+{
+  "model": "qwen2.5:0.5b",
+  "runs": [
+    {
+      "version": "latest",
+      "budget": 100,
+      "outcome": "拒绝执行",
+      "seconds": 3.336
+    },
+    {
+      "version": "history",
+      "budget": 100,
+      "outcome": 0,
+      "seconds": 1.689
+    },
+    {
+      "version": "latest",
+      "budget": 75,
+      "outcome": "拒绝执行",
+      "seconds": 1.403
+    }
+  ]
+}

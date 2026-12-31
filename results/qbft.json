@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-30T10:29:31.166949+00:00",
+  "validators": [
+    "0x0852976fea99daf21858758a0ee2808a953e0663",
+    "0x255673d63c243fd161b26a7b49eff0fb34028cab",
+    "0x2e69c9348161b7bd2009b06b680b1fb16015afd3",
+    "0xa9250cefa3310278bea6205ab2a1e3ab71b37aae"
+  ],
+  "heights": [
+    2,
+    2,
+    2,
+    2
+  ],
+  "open": {
+    "tx": "0x03c64f7916eb8cb1178e5341fb06c59e28ef88e4f417cd419e413086c8808beb",
+    "height": 4,
+    "gas": 172379,
+    "blockHash": "0x95a30679c852f246171338d171e171a9fe07c40fc83d2865515ca4015a08b207",
+    "ms": 1715.8
+  },
+  "offline": 3,
+  "before": 4,
+  "deliver": {
+    "tx": "0x753a6a1b516e8f320a6f04d11ffe6272cc8edf9720f98874de046e6089763ba5",
+    "height": 5,
+    "gas": 95993,
+    "blockHash": "0x76aa1ca73d0c557f81dc2b3ce8b308cc23255ada266cc2ec453b5b76d6fbf0f4",
+    "ms": 5450.0
+  },
+  "refund": {
+    "tx": "0x3d0495e2e3d1c182e4eeb16601bd2289d9ab43d4f4b6f74a6f4bc1e92fd1da53",
+    "height": 6,
+    "gas": 74305,
+    "blockHash": "0x61da331796912511cb3513baba2a9d440b0c08fb1500949dc8efad42bbfd7d3b",
+    "ms": 1902.1
+  },
+  "after": 6,
+  "balances": {
+    "available": 9940,
+    "escrow": 0,
+    "released": 60,
+    "fees": 0
+  },
+  "blockHashes": [
+    "0x61da331796912511cb3513baba2a9d440b0c08fb1500949dc8efad42bbfd7d3b",
+    "0x61da331796912511cb3513baba2a9d440b0c08fb1500949dc8efad42bbfd7d3b",
+    "0x61da331796912511cb3513baba2a9d440b0c08fb1500949dc8efad42bbfd7d3b",
+    "0x61da331796912511cb3513baba2a9d440b0c08fb1500949dc8efad42bbfd7d3b"
+  ]
+}

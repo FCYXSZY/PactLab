@@ -1,0 +1,7 @@
+waiting for server to start.... done
+server started
+('PostgreSQL 19.0 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit',)
+200 {"order":{"id":"TX-1D6F8D04","mandate":{"case":"P101","version":"latest","budget":100,"cap":20,"rule":1,"model
+PostgreSQL {'available': 9910, 'escrow': 90, 'released': 0, 'fees': 0} {'count': 1, 'last': 'ae63ffab4c9b28b8a80b514f0ec4233d4fa1d2d810a0e483c51706ba75adb829', 'chain': True, 'ok': True}
+waiting for server to shut down.... done
+server stopped

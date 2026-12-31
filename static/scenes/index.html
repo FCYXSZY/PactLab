@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>合契 PactLab · 智能体交易体验馆</title>
+    <link href="style.css" rel="stylesheet" />
+    <script src="vue.js"></script>
+    <script src="icons.js"></script>
+    <script src="mode.js"></script>
+    <script src="catalog.js"></script>
+    <script src="engine.js"></script>
+  </head>
+  <body>
+    <div id="app" v-cloak :class="'s'+s" @keyup.esc="close">
+      <header>
+        <div class="wrap bar">
+          <div class="brand">
+            <svg width="35" height="36" viewBox="0 0 36 36">
+              <path fill="currentColor" d="M1 11 18 1l17 10v7L18 8 1 18zm0 10 6-3 11 7 11-7 6 3-17 11z" />
+              <path fill="currentColor" opacity=".6" d="m10 16 8-5 8 5-8 5z" />
+            </svg>
+            合契
+            <b>PactLab</b>
+          </div>
+          <nav>
+            <button v-for="(name,i) in scenes" :class="{on:i===s}" @click="go(i)" :disabled="busy">
+              <ic :n="marks[i]"></ic>
+              {{name}}
+            </button>
+          </nav>
+          <div class="tools">
+            <a v-if="local" href="/">工作台</a>
+            <button @click="drawer=true" :disabled="busy">
+              <ic n="ReceiptText"></ic>
+              我的订单
+              <sup v-if="heldCount">{{heldCount}}</sup>
+            </button>
+            <span class="avatar">客</span>
+          </div>
+        </div>
+      </header>
+      <main class="wrap">
+        <section>
+          <template v-if="s===0">
+            <div
+              class="hero"
+              :style="{backgroundImage:'linear-gradient(90deg,#101c28b8,transparent 86%),url(img/'+x.img+'.jpg)'}"
+            >
+              <div class="loc">
+                <ic n="MapPin" :size="16"></ic>
+                日本 · {{['KYOTO','TOKYO','OSAKA'][p.target/4]}}
+              </div>
+              <h1>{{x.city}}，三日自由行</h1>
+              <p>上海出发　/　3 天 2 晚　/　1 位成人</p>
+              <div class="cities">
+                <button
+                  v-for="i in [0,4,8]"
+                  @click="p.target=i"
+                  :disabled="busy"
+                  :class="{chosen:p.target===i}"
+                >
+                  {{catalog[i].city}}
+                </button>
+              </div>
+            </div>
+            <div class="line heading">
+              <h2>推荐行程</h2>
+              <span>
+                <ic n="CalendarDays" :size="16"></ic>
+                {{p.date||'请选择出发日期'}} 至 {{endDate}}
+              </span>
+            </div>
+            <article class="trip">
+              <div class="row" v-for="([img,name,desc,cost],i) in x.parts">
+                <div class="type">
+                  <ic :n="['Plane','Hotel','Camera'][i]" :size="21"></ic>
+                  {{['往返','住宿','体验'][i]}}
+                </div>
+                <img :src="'img/'+img+'.jpg'" alt="" />
+                <div class="fill">
+                  <h3>{{name}}</h3>
+                  <p>{{desc}}</p>
+                </div>
+                <strong>
+                  {{money(cost)}}
+                  <small>分</small>
+                </strong>
+              </div>
+            </article>
+            <button class="text more" @click="compare=!compare">
+              <ic n="SlidersHorizontal" :size="17"></ic>
+              {{compare?'收起比价':'查看全部 8 种组合的比价'}}
+            </button>
+            <article v-if="compare" class="pad">
+              <div v-for="a in pool" class="line alt">
+                <span>{{a.parts[0][2].split(' · ').pop()}} · {{a.parts[1][1]}} · {{a.parts[2][3]?'导览':'自助'}}</span>
+                <b>{{a.price}} 分 · {{reason(a)}}</b>
+              </div>
+            </article>
+          </template>
+          <template v-if="s===1">
+            <div class="line shop">
+              <h2>
+                <ic n="Headphones" :size="25"></ic>
+                耳机专区
+              </h2>
+              <label class="search">
+                <ic n="Search"></ic>
+                <input v-model.trim="search" placeholder="搜索耳机或店铺" />
+              </label>
+            </div>
+            <div class="line filters">
+              <span>共 {{listing.length}} 件商品</span>
+              <button @click="sort=!sort">{{sort?'恢复推荐':'价格从低到高'}}</button>
+            </div>
+            <div class="goods">
+              <button class="product" v-for="a in listing" @click="detail=a" :disabled="busy">
+                <div class="pic">
+                  <img :src="'img/'+a.img+'.jpg'" alt="" />
+                  <em v-if="x.id===a.id&&!q.error">Agent 推荐</em>
+                </div>
+                <div class="copy">
+                  <h3>{{a.name}}</h3>
+                  <div class="line">
+                    <strong>
+                      {{a.price}}
+                      <small>积分</small>
+                    </strong>
+                    <span>★ {{a.rating.toFixed(1)}}</span>
+                  </div>
+                  <span>{{a.store}}</span>
+                  <div class="tags"><small v-for="t in a.tags">{{t}}</small></div>
+                </div>
+              </button>
+            </div>
+            <article class="pad" v-if="!listing.length">
+              没有匹配的商品。
+              <button class="text" @click="search=''">清空搜索</button>
+            </article>
+          </template>
+          <template v-if="s===2">
+            <div class="banner">
+              <small>AGENT EXCHANGE</small>
+              <h1>字幕翻译委托</h1>
+              买方与译者直接议价，按段验收。
+              <div class="art">
+                <bot></bot>
+                <ic n="ArrowRightLeft" :size="31"></ic>
+                <bot seller></bot>
+              </div>
+            </div>
+            <div class="line heading">
+              <h2>待译片段</h2>
+              <select v-model="p.target" :disabled="busy">
+                <option v-for="i in [18,19,20]" :value="i">{{catalog[i].name}}</option>
+              </select>
+            </div>
+            <article class="pad">
+              <div class="alt" v-for="(line,i) in x.lines">
+                <code>00:0{{i*3}}</code>
+                {{line[0]}}
+              </div>
+            </article>
+            <div class="line heading">
+              <h2>议价会话</h2>
+              <span>小契 · 采购方　/　译舟 · 服务方</span>
+            </div>
+            <article class="pad chat">
+              <div class="msg">
+                <bot seller></bot>
+                <div>我可以提供中英双语 SRT，三段初始报价 120 积分。</div>
+              </div>
+              <div v-for="([a,m],i) in q.chat.slice(0,shown)" :class="['msg',{right:!a}]">
+                <bot :seller="!!a"></bot>
+                <div>{{m}}</div>
+              </div>
+              <p v-if="!shown">设置双方条件后授权，查看逐轮报价。</p>
+            </article>
+          </template>
+          <template v-if="s===3">
+            <div class="library">
+              <small>PACTLAB　/　DATA BOOKS</small>
+              <h1>采购资料书库</h1>
+              <p>政府采购历史更正公告 · 每包 3 条 · CSV 交付</p>
+            </div>
+            <div class="line heading">
+              <h2>资料目录</h2>
+              <span>点击查看字段与样例</span>
+            </div>
+            <div class="books">
+              <button class="book" v-for="(a,i) in catalog.slice(21,25)" @click="detail=a" :disabled="busy">
+                <div :class="'cover c'+i">
+                  <small>合契资料集　0{{i+1}}</small>
+                  {{a.name.slice(0,4)}}
+                  <br />
+                  {{a.name.slice(4)}}
+                  <i></i>
+                </div>
+                <div class="copy">
+                  <em v-if="a.id===x.id&&!q.error">Agent 推荐</em>
+                  <h3>{{a.name}}</h3>
+                  <p>{{a.rows[0].id}} – {{a.rows[2].id}}</p>
+                  <p>{{a.tags.join(' · ')}}</p>
+                  <strong>{{a.price}} 分</strong>
+                </div>
+              </button>
+            </div>
+          </template>
+        </section>
+        <aside>
+          <article class="agent">
+            <div class="agenthead">
+              <bot></bot>
+              <div>
+                <h2>小契 · {{['旅行助手','购物助手','采购 Agent','资料助手'][s]}}</h2>
+                <span>按授权条件{{s===2?'自动协商':'筛选最低总价'}}</span>
+              </div>
+            </div>
+            <fieldset :disabled="busy">
+              <label>
+                单次预算上限
+                <div class="input">
+                  <input type="number" min="1" max="10000" v-model.number="p.budget" />
+                  <span>积分</span>
+                </div>
+              </label>
+              <label v-if="!s">
+                出发日期
+                <input type="date" v-model="p.date" min="2026-01-01" max="2099-12-28" />
+              </label>
+              <template v-if="s===2">
+                <label>
+                  译舟接单底价　{{p.floor}} 积分
+                  <input type="range" min="60" max="120" step="3" v-model.number="p.floor" />
+                </label>
+                <p>小契从 60 分起报，每轮最多加 12 分。译舟每轮最多让 9 分，双方最多协商 5 轮。</p>
+              </template>
+              <template v-else>
+                <label>必须满足</label>
+                <div class="chips">
+                  <button v-for="t in needs[s]" @click="toggle(t)" :class="{active:p.tags.includes(t)}">
+                    <ic v-if="p.tags.includes(t)" n="Check" :size="14"></ic>
+                    {{t}}
+                  </button>
+                </div>
+              </template>
+              <div v-if="s===1||s===3" class="scope">
+                {{p.target<0?'比价范围 · 全部'+(s===1?'商品（不受搜索影响）':'资料包'):'已指定 · '+x.name}}
+                <button v-if="p.target>=0" class="text" @click="p.target=-1">取消指定</button>
+              </div>
+            <label class="flow">履约模拟
+                <select v-model="flow[s]">
+                  <option value="manual">逐步演示</option>
+                  <option value="ok">正常交付</option>
+                  <option value="bad">{{['酒店无房','超时未发货','缺一段后超时','数据过期后超时'][s]}}</option>
+                  <option v-if="s>=2" value="repair">异常后补正</option>
+                </select>
+              </label>
+            </fieldset>
+            <div class="bill" v-if="s!==2">
+              <p v-if="s">{{x.name}}</p>
+              <div class="line">
+                预计总价
+                <strong>
+                  {{money(q.price)}}
+                  <small>积分</small>
+                </strong>
+              </div>
+              <span v-if="!q.error">比预算少 {{money(p.budget-q.price)}} 积分</span>
+              <p v-else class="error">{{q.error}}</p>
+            </div>
+            <div v-if="shown&&s!==2" class="log"><p v-for="l in q.log.slice(0,shown)">{{l}}</p></div>
+            <p v-if="err" class="error">{{err}}</p>
+            <button class="primary" :disabled="busy||!ready" @click="start">
+              <ic n="Sparkles"></ic>
+              {{busy?'Agent 执行中…':['授权 Agent 预订','授权 Agent 购买','授权 Agent 议价','授权 Agent 采购'][s]}}
+            </button>
+            <div class="note">
+              <ic n="ShieldCheck" :size="16"></ic>
+              先托管，验收后付款
+            </div>
+          </article>
+          <article class="wallet">
+            <div class="line">
+              <span>
+                <ic n="Wallet"></ic>
+                可用积分
+              </span>
+              <b>{{money(available)}}</b>
+            </div>
+            <p>{{mode}} · 模拟交易，不产生真实消费</p>
+          </article>
+        </aside>
+      </main>
+      <div v-if="drawer||detail" class="mask" @click.self="close">
+        <div class="drawer" role="dialog" aria-modal="true">
+          <div class="line head">
+            <h2>{{detail?'详情':order?'订单详情':'我的订单'}}</h2>
+            <button @click="close" aria-label="关闭"><ic n="X"></ic></button>
+          </div>
+          <template v-if="detail">
+            <img v-if="detail.img" class="large" :src="'img/'+detail.img+'.jpg'" alt="" />
+            <h2>{{detail.name}}</h2>
+            <p>{{detail.store||'CSV · 3 条历史记录'}}</p>
+            <p>{{detail.tags.join(' / ')}}</p>
+            <strong>{{detail.price}} 积分</strong>
+            <div class="panel" v-if="detail.rows">
+              样例 · {{detail.rows[0].name}}
+              <p>项目编号、名称、更正后金额及所选附加字段。历史公告可公开访问，积分仅模拟整理费用。</p>
+            </div>
+            <button class="primary" @click="p.target=detail.id;close()">
+              指定此{{s===1?'商品':'资料包'}}并检查条件
+            </button>
+          </template>
+          <template v-else-if="!order">
+            <p>可用 {{available}} 分 · 托管 {{held}} 分 · 已付 {{10000-available-held}} 分</p>
+            <div class="panel" v-if="!orders.length">
+              还没有订单。授权小契完成一次交易后，在这里查看履约进度。
+            </div>
+            <button class="entry" v-for="a in orders" @click="selected=a.id">
+              <div class="line">
+                <b>{{catalog[a.item].name}}</b>
+                <em>{{a.status}}</em>
+              </div>
+              <p>{{a.id}} · {{a.price}} 积分</p>
+            </button>
+          </template>
+          <template v-else>
+            <button class="text" @click="selected=''" :disabled="busy">全部订单</button>
+            <div class="panel">
+              <div class="line">
+                <h3>{{y.name}}</h3>
+                <em>{{order.status}}</em>
+              </div>
+              <p>{{order.id}} · {{new Date(order.at).toLocaleString('zh-CN')}}</p>
+              <p>{{order.s===0?order.params.date+' 出发':y.store||'共三项 · 每项 '+order.price/3+' 分'}}</p>
+              <div v-for="part in y.parts" class="line alt">
+                {{part[1]}}
+                <b>{{part[3]}} 分</b>
+              </div>
+              <div class="line sums">
+                <span>总额 {{order.price}}</span>
+                <span>托管 {{order.held}}</span>
+                <span>已付 {{order.paid}}</span>
+                <span>已退 {{order.refund}}</span>
+              </div>
+            </div>
+            <h3>Agent 决策记录</h3>
+            <p v-for="m in quote(order.params).log">{{m}}</p>
+            <h3 class="heading">履约与仲裁</h3>
+            <p>{{explain}}</p>
+            <div class="panel" v-if="order.paid && order.s>=2">
+              <div class="alt" v-for="i in [1,2,3]">
+                <b>{{order.s===2?'片段 '+i:y.rows[i-1].id}}</b> · {{i===3 && order.paid!==order.price?'未通过':'已验收'}}
+                <p v-if="order.s===2">{{y.lines[i-1][0]}} {{i===3 && order.paid!==order.price?'（缺失）':y.lines[i-1][1]}}</p>
+                <p v-else>{{y.rows[i-1].name}} · {{i===3 && order.paid!==order.price?y.rows[i-1].before:y.rows[i-1].after}} 元</p>
+              </div>
+            </div>
+            <p class="text" v-if="busy">Agent 正在处理托管款…</p>
+            <template v-if="order.held && !busy">
+              <button class="primary" :disabled="busy" @click="act(disputed?'fix':'accept')">
+                {{disputed?'补正第三项并结清':'模拟正常交付并验收'}}
+              </button>
+              <button class="outline" :disabled="busy" @click="act(disputed?'refund':'issue')">
+                {{disputed?'补正超时，退回争议款':['模拟酒店无房，整单退款','模拟商家未发货，整单退款','模拟缺失第三段，发起仲裁','模拟第三条过期，发起仲裁'][order.s]}}
+              </button>
+            </template>
+            <button class="outline" v-if="order.paid" @click="delivery">
+              <ic n="Download"></ic>
+              下载{{['行程单','购物凭证','双语字幕 SRT','资料 CSV'][order.s]}}
+            </button>
+            <h3 class="heading">{{order.events.at(-1)?.tx&&!mode.includes('SQL')?'合约回执':'交易记录'}}</h3>
+            <div v-for="e in order.events" class="event">
+              {{e.title}}
+              <div v-if="e.tx">
+                <small>区块 {{e.height}} · Gas {{e.gas}}</small>
+                <code>{{e.tx}}</code>
+              </div>
+            </div>
+            <button class="text more" @click="save(order.id+'.json',JSON.stringify(order,null,2))">
+              <ic n="Download"></ic>
+              导出订单记录
+            </button>
+          </template>
+          <p class="error" v-if="err">{{err}}</p>
+        </div>
+      </div>
+    </div>
+    <script src="main.js"></script>
+  </body>
+</html>

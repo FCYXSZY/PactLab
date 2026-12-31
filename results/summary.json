@@ -1,0 +1,132 @@
+{
+  "1": [
+    {
+      "group": "甲 · 逐单核验",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "乙 · 平台内合并",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丙 · 跨平台数据库",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丁 · 跨平台区块链",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    }
+  ],
+  "20": [
+    {
+      "group": "甲 · 逐单核验",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "乙 · 平台内合并",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丙 · 跨平台数据库",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丁 · 跨平台区块链",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    }
+  ],
+  "33": [
+    {
+      "group": "甲 · 逐单核验",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "乙 · 平台内合并",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丙 · 跨平台数据库",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丁 · 跨平台区块链",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    }
+  ],
+  "34": [
+    {
+      "group": "甲 · 逐单核验",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "乙 · 平台内合并",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丙 · 跨平台数据库",
+      "rate": 100.0,
+      "falseRate": 0.0,
+      "cost": 19.647
+    },
+    {
+      "group": "丁 · 跨平台区块链",
+      "rate": 100.0,
+      "falseRate": 0.0,
+      "cost": 19.647
+    }
+  ],
+  "100": [
+    {
+      "group": "甲 · 逐单核验",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "乙 · 平台内合并",
+      "rate": 0.0,
+      "falseRate": 0.0,
+      "cost": null
+    },
+    {
+      "group": "丙 · 跨平台数据库",
+      "rate": 100.0,
+      "falseRate": 0.0,
+      "cost": 8.0
+    },
+    {
+      "group": "丁 · 跨平台区块链",
+      "rate": 100.0,
+      "falseRate": 0.0,
+      "cost": 8.0
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "$defs": {
+    "Mandate": {
+      "additionalProperties": false,
+      "properties": {
+        "case": {
+          "default": "P101",
+          "title": "Case",
+          "type": "string"
+        },
+        "version": {
+          "default": "latest",
+          "enum": [
+            "latest",
+            "history"
+          ],
+          "title": "Version",
+          "type": "string"
+        },
+        "budget": {
+          "default": 100,
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Budget",
+          "type": "integer"
+        },
+        "cap": {
+          "default": 20,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Cap",
+          "type": "integer"
+        },
+        "rule": {
+          "default": 1,
+          "enum": [
+            1,
+            2
+          ],
+          "title": "Rule",
+          "type": "integer"
+        },
+        "model": {
+          "default": "local",
+          "enum": [
+            "local",
+            "llm"
+          ],
+          "title": "Model",
+          "type": "string"
+        },
+        "due": {
+          "default": 6,
+          "maximum": 48,
+          "minimum": 1,
+          "title": "Due",
+          "type": "integer"
+        },
+        "purpose": {
+          "default": "会前调研",
+          "enum": [
+            "会前调研",
+            "历史归档"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "scenario": {
+          "default": "stale",
+          "enum": [
+            "stale",
+            "clean",
+            "conflict",
+            "missing"
+          ],
+          "title": "Scenario",
+          "type": "string"
+        }
+      },
+      "title": "Mandate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "op": {
+      "enum": [
+        "open",
+        "deliver",
+        "fix",
+        "advance",
+        "challenge",
+        "submit",
+        "pay",
+        "refund",
+        "handoff",
+        "verify",
+        "revoke"
+      ],
+      "title": "Op",
+      "type": "string"
+    },
+    "token": {
+      "maxLength": 92,
+      "minLength": 8,
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "title": "Token",
+      "type": "string"
+    },
+    "order": {
+      "default": "",
+      "title": "Order",
+      "type": "string"
+    },
+    "mandate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Mandate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reason": {
+      "default": "",
+      "maxLength": 400,
+      "title": "Reason",
+      "type": "string"
+    },
+    "role": {
+      "default": "买方",
+      "enum": [
+        "买方",
+        "卖方",
+        "复核人",
+        "核验方"
+      ],
+      "title": "Role",
+      "type": "string"
+    },
+    "hours": {
+      "default": 8,
+      "maximum": 720,
+      "minimum": 1,
+      "title": "Hours",
+      "type": "integer"
+    },
+    "client": {
+      "default": "Agent B",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Client",
+      "type": "string"
+    },
+    "supported": {
+      "default": [
+        1,
+        2
+      ],
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 2,
+      "title": "Supported",
+      "type": "array"
+    },
+    "authorized": {
+      "default": false,
+      "title": "Authorized",
+      "type": "boolean"
+    },
+    "count": {
+      "default": 34,
+      "maximum": 100,
+      "minimum": 1,
+      "title": "Count",
+      "type": "integer"
+    },
+    "method": {
+      "default": "free",
+      "enum": [
+        "free",
+        "pool",
+        "reuse"
+      ],
+      "title": "Method",
+      "type": "string"
+    },
+    "chance": {
+      "default": 90,
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Chance",
+      "type": "integer"
+    },
+    "peers": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Peers",
+      "type": "array"
+    },
+    "report": {
+      "default": "",
+      "maxLength": 100,
+      "title": "Report",
+      "type": "string"
+    }
+  },
+  "required": [
+    "op",
+    "token"
+  ],
+  "title": "Command",
+  "type": "object"
+}

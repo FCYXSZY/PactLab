@@ -1,0 +1,34 @@
+{
+  "name": "PactLab",
+  "version": "1.0",
+  "purpose": "标讯历史数据采购、按项验收与核验实验",
+  "protocol": "PactLab local / 非 A2A 标准实现",
+  "schema": "/openapi.json",
+  "rules": {
+    "1": "交付后补正期 8 小时",
+    "2": "交付后补正期 12 小时"
+  },
+  "headers": {
+    "X-Pact": "1"
+  },
+  "services": [
+    "/api/cases",
+    "/api/quote",
+    "/api/command",
+    "/api/state",
+    "/api/verify"
+  ],
+  "verification": [
+    "free",
+    "reuse",
+    "pool"
+  ],
+  "currency": "无现金价值积分",
+  "idempotency": "token",
+  "items": [
+    "首次公告日期",
+    "包号",
+    "第一候选人中标金额"
+  ],
+  "exception": "证据冲突转复核，超出授权拒绝操作"
+}
